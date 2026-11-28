@@ -1,0 +1,1 @@
+DATABASE_URL = "postgresql://postgres.halndfhkpxqgpbdziqdg:delulu123sneakers@aws-0-us-west-2.pooler.supabase.com:5432/postgres"
