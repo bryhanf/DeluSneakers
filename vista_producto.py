@@ -1,0 +1,296 @@
+import customtkinter as ctk
+
+FONDO = "#F6F2EE"
+TEXTO_SECUNDARIO = "#77726E"
+TARJETAS = "#CACBCD"
+BORDES = "#B3B9C1"
+BLOQUES_CLAROS = "#F2F2F2"
+ACENTO = "#7CB9F2"
+PRINCIPAL = "#323841"
+AZUL = "#2F80C8"
+
+
+class VistaDetalleProducto(ctk.CTkFrame):
+    def __init__(self, parent, volver_callback, agregar_carrito_callback):
+        super().__init__(parent, fg_color="transparent")
+        self.volver_callback = volver_callback
+        self.agregar_carrito_callback = agregar_carrito_callback
+        self.producto_actual = None
+        self.talla_seleccionada = None
+        self.botones_tallas = {}
+
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+
+        # Barra superior con botón volver
+        barra_sup = ctk.CTkFrame(self, fg_color="transparent")
+        barra_sup.grid(row=0, column=0, padx=25, pady=(15, 5), sticky="ew")
+
+        ctk.CTkButton(
+            barra_sup, text="← Volver al catálogo", width=160, height=36,
+            corner_radius=10, fg_color=PRINCIPAL, hover_color=AZUL,
+            font=("Arial", 13, "bold"), command=self.volver_callback
+        ).pack(side="left")
+
+        # Tarjeta principal de detalle (2 columnas: Imagen a la izquierda, Info a la derecha)
+        tarjeta_detalle = ctk.CTkFrame(
+            self, corner_radius=18, fg_color=FONDO,
+            border_width=2, border_color=BORDES
+        )
+        tarjeta_detalle.grid(row=1, column=0, padx=40, pady=15, sticky="nsew")
+        tarjeta_detalle.grid_columnconfigure(0, weight=1)
+        tarjeta_detalle.grid_columnconfigure(1, weight=1)
+        tarjeta_detalle.grid_rowconfigure(0, weight=1)
+
+        # Columna izquierda: Recuadro de imagen del tenis
+        panel_img = ctk.CTkFrame(
+            tarjeta_detalle, corner_radius=15, fg_color=BLOQUES_CLAROS,
+            border_width=1, border_color=BORDES
+        )
+        panel_img.grid(row=0, column=0, padx=25, pady=25, sticky="nsew")
+
+        ctk.CTkLabel(panel_img, text="👟", font=("Arial", 150)).place(relx=0.5, rely=0.45, anchor="center")
+        self.lbl_badge_cat = ctk.CTkLabel(
+            panel_img, text="CATEGORÍA", font=("Arial", 12, "bold"),
+            fg_color=ACENTO, text_color=PRINCIPAL, corner_radius=8, padx=12, pady=4
+        )
+        self.lbl_badge_cat.place(relx=0.06, rely=0.06, anchor="nw")
+
+        # Columna derecha: Información, tallas y compra
+        panel_info = ctk.CTkFrame(tarjeta_detalle, fg_color="transparent")
+        panel_info.grid(row=0, column=1, padx=(10, 30), pady=25, sticky="nsew")
+
+        self.lbl_marca = ctk.CTkLabel(
+            panel_info, text="MARCA", font=("Arial", 14, "bold"), text_color=AZUL
+        )
+        self.lbl_marca.pack(anchor="w", pady=(10, 0))
+
+        self.lbl_nombre = ctk.CTkLabel(
+            panel_info, text="Nombre del Tenis", font=("Arial", 30, "bold"), text_color=PRINCIPAL
+        )
+        self.lbl_nombre.pack(anchor="w", pady=(2, 8))
+
+        self.lbl_precio = ctk.CTkLabel(
+            panel_info, text="$0.00 MXN", font=("Arial", 24, "bold"), text_color=PRINCIPAL
+        )
+        self.lbl_precio.pack(anchor="w", pady=(0, 8))
+
+        self.lbl_stock = ctk.CTkLabel(
+            panel_info, text="Disponible", font=("Arial", 13, "bold"), text_color="green"
+        )
+        self.lbl_stock.pack(anchor="w", pady=(0, 18))
+
+        # Selector de tallas
+        ctk.CTkLabel(
+            panel_info, text="Selecciona tu talla (MX):",
+            font=("Arial", 14, "bold"), text_color=PRINCIPAL
+        ).pack(anchor="w", pady=(5, 8))
+
+        frame_tallas = ctk.CTkFrame(panel_info, fg_color="transparent")
+        frame_tallas.pack(anchor="w", pady=(0, 18))
+
+        for talla in ["25", "25.5", "26", "26.5", "27", "27.5", "28"]:
+            btn = ctk.CTkButton(
+                frame_tallas, text=talla, width=52, height=40, corner_radius=8,
+                fg_color=BLOQUES_CLAROS, hover_color=ACENTO,
+                border_width=2, border_color=BORDES, text_color=PRINCIPAL,
+                font=("Arial", 13, "bold"),
+                command=lambda t=talla: self.seleccionar_talla(t)
+            )
+            btn.pack(side="left", padx=4)
+            self.botones_tallas[talla] = btn
+
+        # Selector de cantidad
+        frame_cant = ctk.CTkFrame(panel_info, fg_color="transparent")
+        frame_cant.pack(anchor="w", pady=(5, 15))
+
+        ctk.CTkLabel(
+            frame_cant, text="Cantidad:", font=("Arial", 14, "bold"), text_color=PRINCIPAL
+        ).pack(side="left", padx=(0, 10))
+
+        self.var_cantidad = ctk.IntVar(value=1)
+        ctk.CTkButton(
+            frame_cant, text="-", width=34, height=34, fg_color=PRINCIPAL,
+            command=lambda: self.cambiar_cantidad(-1)
+        ).pack(side="left")
+
+        self.lbl_cantidad = ctk.CTkLabel(
+            frame_cant, textvariable=self.var_cantidad, width=40,
+            font=("Arial", 15, "bold"), text_color=PRINCIPAL
+        )
+        self.lbl_cantidad.pack(side="left")
+
+        ctk.CTkButton(
+            frame_cant, text="+", width=34, height=34, fg_color=PRINCIPAL,
+            command=lambda: self.cambiar_cantidad(1)
+        ).pack(side="left")
+
+        # Mensaje de validación/confirmación
+        self.lbl_estado = ctk.CTkLabel(panel_info, text="", font=("Arial", 13, "bold"))
+        self.lbl_estado.pack(anchor="w", pady=(5, 10))
+
+        # Botón Agregar al Carrito
+        self.btn_agregar = ctk.CTkButton(
+            panel_info, text="🛒 Agregar al carrito", width=280, height=48,
+            corner_radius=12, fg_color=PRINCIPAL, hover_color=AZUL,
+            text_color="white", font=("Arial", 16, "bold"),
+            command=self.confirmar_agregar
+        )
+        self.btn_agregar.pack(anchor="w", pady=(5, 10))
+
+    def cargar_producto(self, producto):
+        self.producto_actual = producto
+        self.talla_seleccionada = None
+        self.var_cantidad.set(1)
+        self.lbl_estado.configure(text="")
+
+        for btn in self.botones_tallas.values():
+            btn.configure(fg_color=BLOQUES_CLAROS, border_color=BORDES, text_color=PRINCIPAL)
+
+        self.lbl_marca.configure(text=producto["marca"].upper())
+        self.lbl_nombre.configure(text=producto["nombre_producto"])
+        self.lbl_badge_cat.configure(text=producto.get("categoria", "General").upper())
+        self.lbl_precio.configure(text=f"${float(producto['precio']):,.2f} MXN")
+
+        stock = producto.get("stock_total", 0)
+        if stock > 0:
+            self.lbl_stock.configure(text=f"En stock: {stock} pares disponibles", text_color="green")
+            self.btn_agregar.configure(state="normal", text="🛒 Agregar al carrito")
+        else:
+            self.lbl_stock.configure(text="Producto agotado", text_color="red")
+            self.btn_agregar.configure(state="disabled", text="Sin existencias")
+
+    def seleccionar_talla(self, talla):
+        self.talla_seleccionada = talla
+        self.lbl_estado.configure(text="")
+        for t, btn in self.botones_tallas.items():
+            if t == talla:
+                btn.configure(fg_color=PRINCIPAL, border_color=AZUL, text_color="white")
+            else:
+                btn.configure(fg_color=BLOQUES_CLAROS, border_color=BORDES, text_color=PRINCIPAL)
+
+    def cambiar_cantidad(self, delta):
+        if not self.producto_actual:
+            return
+        max_stock = max(1, self.producto_actual.get("stock_total", 1))
+        nueva = self.var_cantidad.get() + delta
+        if 1 <= nueva <= max_stock:
+            self.var_cantidad.set(nueva)
+
+    def confirmar_agregar(self):
+        if not self.talla_seleccionada:
+            self.lbl_estado.configure(text="⚠️ Por favor selecciona una talla primero", text_color="red")
+            return
+
+        cantidad = self.var_cantidad.get()
+        self.agregar_carrito_callback(self.producto_actual, self.talla_seleccionada, cantidad)
+        self.lbl_estado.configure(
+            text=f"✅ Agregado: {cantidad}x {self.producto_actual['nombre_producto']} (Talla {self.talla_seleccionada})",
+            text_color="green"
+        )
+
+
+class VistaCarrito(ctk.CTkFrame):
+    def __init__(self, parent, carrito, volver_callback, al_finalizar_compra_callback):
+        super().__init__(parent, fg_color="transparent")
+        self.carrito = carrito
+        self.volver_callback = volver_callback
+        self.al_finalizar_compra_callback = al_finalizar_compra_callback
+
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+
+        # Encabezado del carrito
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.grid(row=0, column=0, padx=25, pady=15, sticky="ew")
+        header.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkButton(
+            header, text="← Seguir comprando", width=160, height=36,
+            corner_radius=10, fg_color=PRINCIPAL, hover_color=AZUL,
+            command=self.volver_callback
+        ).grid(row=0, column=0, sticky="w")
+
+        ctk.CTkLabel(
+            header, text="🛒 Tu Carrito de Compras",
+            font=("Arial", 24, "bold"), text_color=PRINCIPAL
+        ).grid(row=0, column=1, padx=20, sticky="w")
+
+        # Lista desplazable de artículos
+        self.lista_frame = ctk.CTkScrollableFrame(self, fg_color=FONDO, corner_radius=12)
+        self.lista_frame.grid(row=1, column=0, padx=25, pady=(0, 15), sticky="nsew")
+
+        # Pie con total y botón de pago
+        footer = ctk.CTkFrame(self, fg_color=FONDO, corner_radius=12, height=80)
+        footer.grid(row=2, column=0, padx=25, pady=(0, 20), sticky="ew")
+
+        self.lbl_mensaje_compra = ctk.CTkLabel(footer, text="", font=("Arial", 14, "bold"), text_color="green")
+        self.lbl_mensaje_compra.pack(side="left", padx=20, pady=20)
+
+        self.btn_comprar = ctk.CTkButton(
+            footer, text="Finalizar Compra", width=180, height=44,
+            corner_radius=10, fg_color=AZUL, hover_color=PRINCIPAL,
+            font=("Arial", 15, "bold"), command=self.finalizar_compra
+        )
+        self.btn_comprar.pack(side="right", padx=20, pady=18)
+
+        self.lbl_total = ctk.CTkLabel(
+            footer, text="Total: $0.00", font=("Arial", 20, "bold"), text_color=PRINCIPAL
+        )
+        self.lbl_total.pack(side="right", padx=20, pady=20)
+
+    def refrescar(self):
+        self.lbl_mensaje_compra.configure(text="")
+        for w in self.lista_frame.winfo_children():
+            w.destroy()
+
+        if not self.carrito:
+            ctk.CTkLabel(
+                self.lista_frame, text="Tu carrito está vacío 👟",
+                font=("Arial", 18, "bold"), text_color=TEXTO_SECUNDARIO
+            ).pack(pady=60)
+            self.lbl_total.configure(text="Total: $0.00")
+            self.btn_comprar.configure(state="disabled")
+            return
+
+        self.btn_comprar.configure(state="normal")
+        total_general = 0.0
+
+        for idx, item in enumerate(self.carrito):
+            prod = item["producto"]
+            subtotal = float(prod["precio"]) * item["cantidad"]
+            total_general += subtotal
+
+            fila = ctk.CTkFrame(self.lista_frame, fg_color=BLOQUES_CLAROS, corner_radius=10)
+            fila.pack(fill="x", padx=12, pady=6)
+
+            ctk.CTkLabel(fila, text="👟", font=("Arial", 28)).pack(side="left", padx=15, pady=10)
+
+            info = (
+                f"{prod['nombre_producto']} ({prod['marca']})  |  "
+                f"Talla: {item['talla']}  |  Cantidad: {item['cantidad']}  |  "
+                f"Subtotal: ${subtotal:,.2f}"
+            )
+            ctk.CTkLabel(fila, text=info, font=("Arial", 14, "bold"), text_color=PRINCIPAL).pack(side="left", padx=10)
+
+            ctk.CTkButton(
+                fila, text="Quitar", width=75, fg_color="#D9534F", hover_color="#C9302C",
+                command=lambda i=idx: self.eliminar_item(i)
+            ).pack(side="right", padx=15, pady=10)
+
+        self.lbl_total.configure(text=f"Total: ${total_general:,.2f} MXN")
+
+    def eliminar_item(self, indice):
+        self.carrito.pop(indice)
+        self.refrescar()
+        self.al_finalizar_compra_callback(solo_actualizar_contador=True)
+
+    def finalizar_compra(self):
+        for item in self.carrito:
+            prod = item["producto"]
+            prod["stock_total"] = max(0, prod.get("stock_total", 0) - item["cantidad"])
+
+        self.carrito.clear()
+        self.refrescar()
+        self.lbl_mensaje_compra.configure(text="🎉 ¡Compra realizada con éxito! Gracias por comprar en DeluSneakers.")
+        self.al_finalizar_compra_callback(solo_actualizar_contador=False)
