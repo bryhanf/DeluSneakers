@@ -1,15 +1,16 @@
 
 import psycopg2
 
+try:
+    from database.config import DATABASE_URL
+except ImportError:
+    from config import DATABASE_URL
 
 def obtener_conexion():
     try:
         conexion = psycopg2.connect(
-            host="localhost",
-            port="5432",
-            database="DeluSneakers",
-            user="postgres",
-            password="emmanames"
+            DATABASE_URL,
+            sslmode="require"
         )
 
         return conexion
@@ -17,7 +18,6 @@ def obtener_conexion():
     except psycopg2.Error as error:
         print("Error al conectar con PostgreSQL:", error)
         return None
-
 
 def probar_conexion():
     conexion = obtener_conexion()
