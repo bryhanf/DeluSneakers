@@ -2,7 +2,7 @@
 import psycopg2
 
 try:
-    from database.config import DATABASE_URL
+    from config import DATABASE_URL
 except ImportError:
     from config import DATABASE_URL
 

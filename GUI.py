@@ -66,6 +66,39 @@ CATALOGO_CON_IMAGENES = [
     {"id_producto": 16, "nombre_producto": "Reebok Club C 85 Vintage (Chalk / Classic White)", "marca": "Reebok", "categoria": "Casual", "genero": "Unisex", "precio": 2199.0, "stock_total": 45, "imagen": "assets/imgs/rebookclubc.png"},
 ]
 
+def asignar_imagenes_productos(lista_productos):
+    imagenes_usadas = set()
+    todas_las_rutas = [ruta for _, ruta in REGLAS_IMAGENES]
+
+    for prod in lista_productos:
+        nombre_lower = prod["nombre_producto"].lower()
+        ruta_asignada = None
+
+        for clave, ruta in REGLAS_IMAGENES:
+            if clave in nombre_lower and ruta not in imagenes_usadas:
+                ruta_asignada = ruta
+                break
+
+        if not ruta_asignada:
+            for ruta in todas_las_rutas:
+                if ruta not in imagenes_usadas:
+                    ruta_asignada = ruta
+                    break
+
+        if ruta_asignada:
+            imagenes_usadas.add(ruta_asignada)
+        prod["imagen"] = ruta_asignada
+
+
+productos_bd = obtener_productos()
+if productos_bd:
+    asignar_imagenes_productos(productos_bd)
+    productos = productos_bd
+else:
+    productos = CATALOGO_CON_IMAGENES
+
+productos_mostrados_actuales = list(productos)
+
 productos_bd = obtener_productos()
 if productos_bd:
     imagenes_usadas = set()
@@ -162,12 +195,28 @@ def menu():
 
 
 def refrescar_todo():
+    global productos, productos_mostrados_actuales
+    productos_actualizados = obtener_productos()
+    if productos_actualizados:
+        asignar_imagenes_productos(productos_actualizados)
+        productos = productos_actualizados
+
+    texto_busqueda = buscar.get().strip().lower()
+    if texto_busqueda:
+        productos_mostrados_actuales = [
+            p for p in productos
+            if texto_busqueda in p["nombre_producto"].lower()
+            or texto_busqueda in p["marca"].lower()
+        ]
+    else:
+        productos_mostrados_actuales = list(productos)
+
     mostrar_productos(productos_mostrados_actuales)
     actualizar_lista_admin()
 
 
 def abrir_editor_producto(producto):
-    VentanaEditarProducto(app, producto, refrescar_todo)
+    VentanaEditarProducto(app, producto, sesion_actual, refrescar_todo)
 
 
 def abrir_detalle_producto(producto):
