@@ -2,7 +2,7 @@ import customtkinter as ctk
 from conexionDB import obtener_productos
 from usuarios_manager import validar_credenciales, registrar_nuevo_usuario
 from editor_producto import VentanaEditarProducto
-from vista_producto import VistaDetalleProducto, VistaCarrito
+from vista_producto import VistaDetalleProducto, VistaCarrito, cargar_ctk_imagen
 
 ctk.set_appearance_mode("light")
 
@@ -24,19 +24,54 @@ app.geometry("1250x720")
 app.title("DeluSneakers.com")
 app.configure(fg_color=FONDO)
 
-# Cargar productos desde PostgreSQL (con respaldo automático si la BD está desconectada)
-productos = obtener_productos()
-if not productos:
-    productos = [
-        {"id_producto": 1, "nombre_producto": "Air Force 1", "marca": "Nike", "categoria": "Casual", "genero": "Unisex", "precio": 2399.0, "stock_total": 10},
-        {"id_producto": 2, "nombre_producto": "Samba OG", "marca": "Adidas", "categoria": "Casual", "genero": "Unisex", "precio": 2199.0, "stock_total": 8},
-        {"id_producto": 3, "nombre_producto": "550", "marca": "New Balance", "categoria": "Casual", "genero": "Unisex", "precio": 2499.0, "stock_total": 5},
-        {"id_producto": 4, "nombre_producto": "Dunk Low", "marca": "Nike", "categoria": "Skate", "genero": "Unisex", "precio": 2299.0, "stock_total": 12},
-        {"id_producto": 5, "nombre_producto": "Jordan 1", "marca": "Nike", "categoria": "Basquet", "genero": "Hombre", "precio": 3199.0, "stock_total": 4},
-        {"id_producto": 6, "nombre_producto": "Campus 00s", "marca": "Adidas", "categoria": "Casual", "genero": "Unisex", "precio": 1999.0, "stock_total": 9},
-        {"id_producto": 7, "nombre_producto": "2002R", "marca": "New Balance", "categoria": "Running", "genero": "Unisex", "precio": 2799.0, "stock_total": 6},
-        {"id_producto": 8, "nombre_producto": "Old Skool", "marca": "Vans", "categoria": "Skate", "genero": "Unisex", "precio": 1499.0, "stock_total": 15}
-    ]
+# Diccionario de respaldo para asignar imagen automáticamente si los productos vienen de PostgreSQL sin ruta
+MAPA_IMAGENES_POR_NOMBRE = {
+    "air force": "assets/imgs/nikeairforce.png",
+    "samba": "assets/imgs/sambaog.png",
+    "530": "assets/imgs/newbalance530.png",
+    "550": "assets/imgs/newbalance530.png",
+    "dunk": "assets/imgs/nikedunk.png",
+    "jordan": "assets/imgs/jordan4.png",
+    "spezial": "assets/imgs/spezial.png",
+    "old skool": "assets/imgs/vansoldskool.png",
+    "chuck": "assets/imgs/conversechuck.png",
+    "suede": "assets/imgs/pumasuede.png",
+    "club c": "assets/imgs/rebookclubc.png",
+}
+
+# Catálogo con tus 16 imágenes de assets/imgs/
+CATALOGO_CON_IMAGENES = [
+    {"id_producto": 1, "nombre_producto": "Air Force 1", "marca": "Nike", "categoria": "Casual", "genero": "Unisex", "precio": 2399.0, "stock_total": 10, "imagen": "assets/imgs/nikeairforce.png"},
+    {"id_producto": 2, "nombre_producto": "Samba OG", "marca": "Adidas", "categoria": "Casual", "genero": "Unisex", "precio": 2199.0, "stock_total": 8, "imagen": "assets/imgs/sambaog.png"},
+    {"id_producto": 3, "nombre_producto": "New Balance 530", "marca": "New Balance", "categoria": "Running", "genero": "Unisex", "precio": 2499.0, "stock_total": 6, "imagen": "assets/imgs/newbalance530.png"},
+    {"id_producto": 4, "nombre_producto": "Dunk Low", "marca": "Nike", "categoria": "Skate", "genero": "Unisex", "precio": 2299.0, "stock_total": 12, "imagen": "assets/imgs/nikedunk.png"},
+    {"id_producto": 5, "nombre_producto": "Dunk Low White", "marca": "Nike", "categoria": "Casual", "genero": "Unisex", "precio": 2399.0, "stock_total": 7, "imagen": "assets/imgs/nikedunkwhite.png"},
+    {"id_producto": 6, "nombre_producto": "Dunk Low Green", "marca": "Nike", "categoria": "Skate", "genero": "Unisex", "precio": 2499.0, "stock_total": 5, "imagen": "assets/imgs/nikedunkgreen.png"},
+    {"id_producto": 7, "nombre_producto": "Dunk Low Pink", "marca": "Nike", "categoria": "Casual", "genero": "Mujer", "precio": 2499.0, "stock_total": 9, "imagen": "assets/imgs/nikedunkpink.png"},
+    {"id_producto": 8, "nombre_producto": "Air Jordan 4", "marca": "Nike", "categoria": "Basquet", "genero": "Hombre", "precio": 3899.0, "stock_total": 4, "imagen": "assets/imgs/jordan4.png"},
+    {"id_producto": 9, "nombre_producto": "Handball Spezial", "marca": "Adidas", "categoria": "Casual", "genero": "Unisex", "precio": 2199.0, "stock_total": 8, "imagen": "assets/imgs/spezial.png"},
+    {"id_producto": 10, "nombre_producto": "Old Skool", "marca": "Vans", "categoria": "Skate", "genero": "Unisex", "precio": 1499.0, "stock_total": 15, "imagen": "assets/imgs/vansoldskool.png"},
+    {"id_producto": 11, "nombre_producto": "Chuck Taylor High", "marca": "Converse", "categoria": "Casual", "genero": "Unisex", "precio": 1399.0, "stock_total": 11, "imagen": "assets/imgs/conversechuck.png"},
+    {"id_producto": 12, "nombre_producto": "Chuck Taylor Low", "marca": "Converse", "categoria": "Casual", "genero": "Unisex", "precio": 1299.0, "stock_total": 14, "imagen": "assets/imgs/conversechucklow.png"},
+    {"id_producto": 13, "nombre_producto": "Chuck 70 Vintage", "marca": "Converse", "categoria": "Casual", "genero": "Unisex", "precio": 1699.0, "stock_total": 6, "imagen": "assets/imgs/conversevintage.png"},
+    {"id_producto": 14, "nombre_producto": "Puma Suede Classic", "marca": "Puma", "categoria": "Casual", "genero": "Unisex", "precio": 1799.0, "stock_total": 10, "imagen": "assets/imgs/pumasuede.png"},
+    {"id_producto": 15, "nombre_producto": "Puma Suede Tinto", "marca": "Puma", "categoria": "Casual", "genero": "Unisex", "precio": 1849.0, "stock_total": 7, "imagen": "assets/imgs/pumasuedetinto.png"},
+    {"id_producto": 16, "nombre_producto": "Club C 85", "marca": "Reebok", "categoria": "Casual", "genero": "Unisex", "precio": 1899.0, "stock_total": 9, "imagen": "assets/imgs/rebookclubc.png"},
+]
+
+# Intentar cargar desde PostgreSQL; si conecta, les asigna su imagen correspondiente
+productos_bd = obtener_productos()
+if productos_bd:
+    for prod in productos_bd:
+        if "imagen" not in prod or not prod["imagen"]:
+            nombre_lower = prod["nombre_producto"].lower()
+            prod["imagen"] = next(
+                (ruta for clave, ruta in MAPA_IMAGENES_POR_NOMBRE.items() if clave in nombre_lower),
+                None
+            )
+    productos = productos_bd
+else:
+    productos = CATALOGO_CON_IMAGENES
 
 ########### FUNCIONES ################
 
@@ -63,11 +98,9 @@ def validar_login():
         entry_usuario.delete(0, "end")
         entry_password.delete(0, "end")
 
-        # Actualizar botones del encabezado
         btn_login.configure(text=f"{datos['usuario']} ({datos['rol']})", state="disabled")
         btn_cerrar_sesion.grid(row=0, column=5, padx=(5, 10), pady=10)
 
-        # Redibujar tarjetas según el rol (muestra u oculta lápices)
         mostrar_productos(productos)
 
         if datos["rol"] == "Administrador":
@@ -85,12 +118,10 @@ def cerrar_sesion():
     sesion_actual["usuario"] = None
     sesion_actual["rol"] = None
 
-    # Restaurar botones del encabezado
     btn_login.configure(text="Iniciar sesion", state="normal")
     btn_cerrar_sesion.grid_forget()
     btn_admin.grid_forget()
 
-    # Redibujar catálogo sin lápices de edición y volver a la tienda
     mostrar_productos(productos)
     cambiar_pantalla(pantalla_tienda)
 
@@ -127,7 +158,6 @@ def actualizar_boton_carrito():
 
 
 def agregar_al_carrito(producto, talla, cantidad):
-    # Si ya existe el mismo tenis con la misma talla, suma la cantidad
     for item in carrito_compras:
         if item["producto"]["id_producto"] == producto["id_producto"] and item["talla"] == talla:
             item["cantidad"] += cantidad
@@ -151,7 +181,7 @@ def al_actualizar_carrito(solo_actualizar_contador=False):
 
 def crear_tarjeta(parent, producto, fila, columna):
     tarjeta = ctk.CTkFrame(
-        parent, corner_radius=10, height=300,
+        parent, corner_radius=10, height=320,
         fg_color=BLOQUES_CLAROS, border_width=1, border_color=BORDES,
         cursor="hand2"
     )
@@ -159,11 +189,16 @@ def crear_tarjeta(parent, producto, fila, columna):
     tarjeta.grid_propagate(False)
     tarjeta.grid_columnconfigure(0, weight=1)
 
-    imagen = ctk.CTkLabel(tarjeta, text="👟", font=("Arial", 60, "bold"), cursor="hand2")
-    imagen.grid(row=0, column=0, padx=10, pady=(10, 5))
+    # Cargar imagen PNG del producto (o mostrar emoji si no tiene imagen)
+    img_ctk = cargar_ctk_imagen(producto.get("imagen"), tamano=(135, 135))
+    if img_ctk:
+        imagen = ctk.CTkLabel(tarjeta, image=img_ctk, text="", cursor="hand2")
+    else:
+        imagen = ctk.CTkLabel(tarjeta, text="👟", font=("Arial", 60, "bold"), cursor="hand2")
+    imagen.grid(row=0, column=0, padx=10, pady=(12, 4))
 
     nombre = ctk.CTkLabel(tarjeta, text=producto["nombre_producto"], font=("Arial", 13, "bold"), cursor="hand2")
-    nombre.grid(row=1, column=0, padx=10, pady=(5, 2))
+    nombre.grid(row=1, column=0, padx=10, pady=(4, 2))
 
     marca = ctk.CTkLabel(tarjeta, text=f"Marca: {producto['marca']}", font=("Arial", 12), cursor="hand2")
     marca.grid(row=2, column=0, padx=10, pady=2)
@@ -181,11 +216,9 @@ def crear_tarjeta(parent, producto, fila, columna):
     disponibilidad = ctk.CTkLabel(tarjeta, text=texto_disp, text_color=color_disp, font=("Arial", 12, "bold"), cursor="hand2")
     disponibilidad.grid(row=5, column=0, padx=10, pady=5)
 
-    # Hacer clic en cualquier parte de la tarjeta abre la vista detallada del tenis
     for widget in (tarjeta, imagen, nombre, marca, categoria, precio, disponibilidad):
         widget.bind("<Button-1>", lambda event, p=producto: abrir_detalle_producto(p))
 
-    # Mostrar botón de lápiz en la esquina superior derecha SOLO si es Administrador
     if sesion_actual["rol"] == "Administrador":
         btn_editar = ctk.CTkButton(
             tarjeta, text="✏️", width=32, height=32, corner_radius=8,
@@ -203,7 +236,6 @@ def mostrar_productos(lista_productos):
     for columna in range(4):
         catalogo.grid_columnconfigure(columna, weight=1)
 
-    # BANNER SUPERIOR
     banner = ctk.CTkFrame(catalogo, height=170, corner_radius=12, fg_color="#323841")
     banner.grid(row=0, column=0, columnspan=4, padx=15, pady=15, sticky="ew")
     banner.grid_propagate(False)
@@ -212,7 +244,6 @@ def mostrar_productos(lista_productos):
     ctk.CTkLabel(banner, text="CON CADA PISADA.", font=("Arial", 28, "bold"), text_color=ACENTO).grid(row=1, column=0, padx=30, pady=0, sticky="w")
     ctk.CTkLabel(banner, text="Y encuentra tu par (te hacemos descuento)", text_color="white").grid(row=2, column=0, padx=30, pady=(5, 15), sticky="w")
 
-    # TÍTULO CATÁLOGO
     ctk.CTkLabel(catalogo, text="Nuestros productos (haz clic en un par para ver tallas)", font=("Arial", 22, "bold")).grid(row=1, column=0, columnspan=4, sticky="w", padx=20, pady=(5, 10))
 
     if len(lista_productos) == 0:
@@ -223,7 +254,6 @@ def mostrar_productos(lista_productos):
         columna = i % 4
         crear_tarjeta(catalogo, producto, fila, columna)
 
-    # BANNER INFERIOR
     fila_banner = ((len(lista_productos) + 3) // 4) + 2
     banner_inferior = ctk.CTkFrame(catalogo, height=75, corner_radius=10, fg_color="#7CB9F2")
     banner_inferior.grid(row=fila_banner, column=0, columnspan=4, padx=15, pady=20, sticky="ew")
@@ -252,7 +282,6 @@ def buscar_productos():
 app.grid_rowconfigure(1, weight=1)
 app.grid_columnconfigure(0, weight=1)
 
-# ENCABEZADO
 encabezado = ctk.CTkFrame(app, height=60, corner_radius=0, fg_color=BLOQUES_CLAROS)
 encabezado.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
 encabezado.grid_columnconfigure(2, weight=1)
@@ -271,7 +300,6 @@ titulo = ctk.CTkLabel(encabezado, text="DeluSneakers", font=("Arial", 24, "bold"
 titulo.grid(row=0, column=2, padx=10, pady=10)
 titulo.bind("<Button-1>", lambda event: cambiar_pantalla(pantalla_tienda))
 
-# Botón exclusivo de Admin (oculto hasta que inicie sesión un Administrador)
 btn_admin = ctk.CTkButton(
     encabezado, text="Panel Admin", width=95,
     fg_color=AZUL, hover_color=PRINCIPAL, text_color="white",
@@ -285,14 +313,12 @@ btn_login = ctk.CTkButton(
 )
 btn_login.grid(row=0, column=4, padx=5, pady=10)
 
-# Botón Cerrar Sesión (oculto hasta iniciar sesión)
 btn_cerrar_sesion = ctk.CTkButton(
     encabezado, text="Cerrar sesión", width=100,
     fg_color="#D9534F", hover_color="#C9302C", text_color="white",
     command=cerrar_sesion
 )
 
-# Botón Carrito
 btn_carrito = ctk.CTkButton(
     encabezado, text="🛒 (0)", width=75,
     fg_color=ACENTO, hover_color=AZUL, text_color=PRINCIPAL,
@@ -300,7 +326,6 @@ btn_carrito = ctk.CTkButton(
 )
 btn_carrito.grid(row=0, column=6, padx=(5, 10), pady=10)
 
-# CUERPO
 cuerpo = ctk.CTkFrame(app, corner_radius=0, fg_color="transparent")
 cuerpo.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 10))
 cuerpo.grid_columnconfigure(0, weight=1)
@@ -320,7 +345,7 @@ pantalla_tienda.grid_rowconfigure(0, weight=1)
 catalogo = ctk.CTkScrollableFrame(pantalla_tienda)
 catalogo.grid(row=0, column=0, sticky="nsew")
 
-########### PANTALLAS DETALLE Y CARRITO (desde vista_producto.py) ###########
+########### PANTALLAS DETALLE Y CARRITO ################
 pantalla_detalle = VistaDetalleProducto(
     contenido,
     volver_callback=lambda: cambiar_pantalla(pantalla_tienda),
@@ -499,7 +524,8 @@ def admin_agregar():
             "categoria": cat,
             "genero": "Unisex",
             "precio": float(entry_adm_precio.get()),
-            "stock_total": int(entry_adm_stock.get())
+            "stock_total": int(entry_adm_stock.get()),
+            "imagen": None
         }
         productos.append(nuevo)
         for e in (entry_adm_nombre, entry_adm_marca, entry_adm_cat, entry_adm_precio, entry_adm_stock):

@@ -1,4 +1,6 @@
+import os
 import customtkinter as ctk
+from PIL import Image
 
 FONDO = "#F6F2EE"
 TEXTO_SECUNDARIO = "#77726E"
@@ -8,6 +10,18 @@ BLOQUES_CLAROS = "#F2F2F2"
 ACENTO = "#7CB9F2"
 PRINCIPAL = "#323841"
 AZUL = "#2F80C8"
+
+
+def cargar_ctk_imagen(ruta_relativa, tamano=(140, 140)):
+    """Carga un archivo PNG desde assets/imgs y devuelve un CTkImage o None si no existe."""
+    if not ruta_relativa:
+        return None
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    ruta_completa = os.path.join(base_dir, ruta_relativa)
+    if os.path.exists(ruta_completa):
+        img_pil = Image.open(ruta_completa)
+        return ctk.CTkImage(light_image=img_pil, dark_image=img_pil, size=tamano)
+    return None
 
 
 class VistaDetalleProducto(ctk.CTkFrame):
@@ -32,7 +46,7 @@ class VistaDetalleProducto(ctk.CTkFrame):
             font=("Arial", 13, "bold"), command=self.volver_callback
         ).pack(side="left")
 
-        # Tarjeta principal de detalle (2 columnas: Imagen a la izquierda, Info a la derecha)
+        # Tarjeta principal de detalle
         tarjeta_detalle = ctk.CTkFrame(
             self, corner_radius=18, fg_color=FONDO,
             border_width=2, border_color=BORDES
@@ -49,7 +63,9 @@ class VistaDetalleProducto(ctk.CTkFrame):
         )
         panel_img.grid(row=0, column=0, padx=25, pady=25, sticky="nsew")
 
-        ctk.CTkLabel(panel_img, text="👟", font=("Arial", 150)).place(relx=0.5, rely=0.45, anchor="center")
+        self.lbl_imagen_grande = ctk.CTkLabel(panel_img, text="👟", font=("Arial", 140))
+        self.lbl_imagen_grande.place(relx=0.5, rely=0.52, anchor="center")
+
         self.lbl_badge_cat = ctk.CTkLabel(
             panel_img, text="CATEGORÍA", font=("Arial", 12, "bold"),
             fg_color=ACENTO, text_color=PRINCIPAL, corner_radius=8, padx=12, pady=4
@@ -125,11 +141,9 @@ class VistaDetalleProducto(ctk.CTkFrame):
             command=lambda: self.cambiar_cantidad(1)
         ).pack(side="left")
 
-        # Mensaje de validación/confirmación
         self.lbl_estado = ctk.CTkLabel(panel_info, text="", font=("Arial", 13, "bold"))
         self.lbl_estado.pack(anchor="w", pady=(5, 10))
 
-        # Botón Agregar al Carrito
         self.btn_agregar = ctk.CTkButton(
             panel_info, text="🛒 Agregar al carrito", width=280, height=48,
             corner_radius=12, fg_color=PRINCIPAL, hover_color=AZUL,
@@ -146,6 +160,13 @@ class VistaDetalleProducto(ctk.CTkFrame):
 
         for btn in self.botones_tallas.values():
             btn.configure(fg_color=BLOQUES_CLAROS, border_color=BORDES, text_color=PRINCIPAL)
+
+        # Cargar imagen PNG en grande o usar emoji si no tiene ruta
+        img_ctk = cargar_ctk_imagen(producto.get("imagen"), tamano=(280, 280))
+        if img_ctk:
+            self.lbl_imagen_grande.configure(image=img_ctk, text="")
+        else:
+            self.lbl_imagen_grande.configure(image=None, text="👟")
 
         self.lbl_marca.configure(text=producto["marca"].upper())
         self.lbl_nombre.configure(text=producto["nombre_producto"])
@@ -200,7 +221,6 @@ class VistaCarrito(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        # Encabezado del carrito
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.grid(row=0, column=0, padx=25, pady=15, sticky="ew")
         header.grid_columnconfigure(1, weight=1)
@@ -216,11 +236,9 @@ class VistaCarrito(ctk.CTkFrame):
             font=("Arial", 24, "bold"), text_color=PRINCIPAL
         ).grid(row=0, column=1, padx=20, sticky="w")
 
-        # Lista desplazable de artículos
         self.lista_frame = ctk.CTkScrollableFrame(self, fg_color=FONDO, corner_radius=12)
         self.lista_frame.grid(row=1, column=0, padx=25, pady=(0, 15), sticky="nsew")
 
-        # Pie con total y botón de pago
         footer = ctk.CTkFrame(self, fg_color=FONDO, corner_radius=12, height=80)
         footer.grid(row=2, column=0, padx=25, pady=(0, 20), sticky="ew")
 
@@ -264,7 +282,11 @@ class VistaCarrito(ctk.CTkFrame):
             fila = ctk.CTkFrame(self.lista_frame, fg_color=BLOQUES_CLAROS, corner_radius=10)
             fila.pack(fill="x", padx=12, pady=6)
 
-            ctk.CTkLabel(fila, text="👟", font=("Arial", 28)).pack(side="left", padx=15, pady=10)
+            mini_img = cargar_ctk_imagen(prod.get("imagen"), tamano=(50, 50))
+            if mini_img:
+                ctk.CTkLabel(fila, image=mini_img, text="").pack(side="left", padx=15, pady=8)
+            else:
+                ctk.CTkLabel(fila, text="👟", font=("Arial", 28)).pack(side="left", padx=15, pady=10)
 
             info = (
                 f"{prod['nombre_producto']} ({prod['marca']})  |  "
