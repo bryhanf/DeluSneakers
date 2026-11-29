@@ -18,7 +18,6 @@ class VentanaEditarProducto(ctk.CTkToplevel):
         self.configure(fg_color=FONDO)
         self.resizable(False, False)
 
-        # Mantener ventana al frente y bloquear clics atrás mientras se edita
         self.transient(parent)
         self.grab_set()
 
@@ -33,7 +32,6 @@ class VentanaEditarProducto(ctk.CTkToplevel):
             font=("Arial", 22, "bold"), text_color=PRINCIPAL
         ).pack(pady=(20, 15))
 
-        # Campos prellenados con los datos actuales del tenis
         self.entry_nombre = self._crear_campo(contenedor, "Modelo:", producto["nombre_producto"])
         self.entry_marca = self._crear_campo(contenedor, "Marca:", producto["marca"])
         self.entry_categoria = self._crear_campo(contenedor, "Categoría:", producto.get("categoria", "General"))
@@ -92,13 +90,11 @@ class VentanaEditarProducto(ctk.CTkToplevel):
             self.lbl_error.configure(text="Precio y stock deben ser números válidos")
             return
 
-        # Actualizar diccionario del producto directamente
         self.producto["nombre_producto"] = nombre
         self.producto["marca"] = marca
         self.producto["categoria"] = categoria
         self.producto["precio"] = precio
         self.producto["stock_total"] = stock
 
-        # Refrescar vistas en GUI.py y cerrar ventana
         self.al_guardar_callback()
         self.destroy()
