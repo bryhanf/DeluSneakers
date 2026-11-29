@@ -2,10 +2,12 @@ import customtkinter as ctk
 from conexionDB import obtener_productos
 from usuarios_manager import validar_credenciales, registrar_nuevo_usuario
 from editor_producto import VentanaEditarProducto
+from vista_producto import VistaDetalleProducto, VistaCarrito
 
 ctk.set_appearance_mode("light")
 
 sesion_actual = {"usuario": None, "rol": None}
+carrito_compras = []
 
 # PALETA DE COLORES
 FONDO = "#F6F2EE"
@@ -43,6 +45,8 @@ def cambiar_pantalla(pantalla_a_mostrar):
     pantalla_login.grid_forget()
     pantalla_registro.grid_forget()
     pantalla_admin.grid_forget()
+    pantalla_detalle.grid_forget()
+    pantalla_carrito.grid_forget()
     pantalla_a_mostrar.grid(row=0, column=0, sticky="nsew")
 
 
@@ -58,7 +62,10 @@ def validar_login():
         lbl_mensaje_login.configure(text="")
         entry_usuario.delete(0, "end")
         entry_password.delete(0, "end")
-        btn_login.configure(text=f"{datos['usuario']} ({datos['rol']})")
+
+        # Actualizar botones del encabezado
+        btn_login.configure(text=f"{datos['usuario']} ({datos['rol']})", state="disabled")
+        btn_cerrar_sesion.grid(row=0, column=5, padx=(5, 10), pady=10)
 
         # Redibujar tarjetas según el rol (muestra u oculta lápices)
         mostrar_productos(productos)
@@ -72,6 +79,20 @@ def validar_login():
             cambiar_pantalla(pantalla_tienda)
     else:
         lbl_mensaje_login.configure(text="Usuario o contraseña incorrectos", text_color="red")
+
+
+def cerrar_sesion():
+    sesion_actual["usuario"] = None
+    sesion_actual["rol"] = None
+
+    # Restaurar botones del encabezado
+    btn_login.configure(text="Iniciar sesion", state="normal")
+    btn_cerrar_sesion.grid_forget()
+    btn_admin.grid_forget()
+
+    # Redibujar catálogo sin lápices de edición y volver a la tienda
+    mostrar_productos(productos)
+    cambiar_pantalla(pantalla_tienda)
 
 
 def menu():
@@ -95,36 +116,74 @@ def abrir_editor_producto(producto):
     VentanaEditarProducto(app, producto, refrescar_todo)
 
 
+def abrir_detalle_producto(producto):
+    pantalla_detalle.cargar_producto(producto)
+    cambiar_pantalla(pantalla_detalle)
+
+
+def actualizar_boton_carrito():
+    total_items = sum(item["cantidad"] for item in carrito_compras)
+    btn_carrito.configure(text=f"🛒 ({total_items})")
+
+
+def agregar_al_carrito(producto, talla, cantidad):
+    # Si ya existe el mismo tenis con la misma talla, suma la cantidad
+    for item in carrito_compras:
+        if item["producto"]["id_producto"] == producto["id_producto"] and item["talla"] == talla:
+            item["cantidad"] += cantidad
+            actualizar_boton_carrito()
+            return
+
+    carrito_compras.append({"producto": producto, "talla": talla, "cantidad": cantidad})
+    actualizar_boton_carrito()
+
+
+def abrir_carrito():
+    pantalla_carrito.refrescar()
+    cambiar_pantalla(pantalla_carrito)
+
+
+def al_actualizar_carrito(solo_actualizar_contador=False):
+    actualizar_boton_carrito()
+    if not solo_actualizar_contador:
+        refrescar_todo()
+
+
 def crear_tarjeta(parent, producto, fila, columna):
     tarjeta = ctk.CTkFrame(
         parent, corner_radius=10, height=300,
-        fg_color=BLOQUES_CLAROS, border_width=1, border_color=BORDES
+        fg_color=BLOQUES_CLAROS, border_width=1, border_color=BORDES,
+        cursor="hand2"
     )
     tarjeta.grid(row=fila, column=columna, padx=10, pady=10, sticky="nsew")
     tarjeta.grid_propagate(False)
     tarjeta.grid_columnconfigure(0, weight=1)
 
-    imagen = ctk.CTkLabel(tarjeta, text="👟", font=("Arial", 60, "bold"))
+    imagen = ctk.CTkLabel(tarjeta, text="👟", font=("Arial", 60, "bold"), cursor="hand2")
     imagen.grid(row=0, column=0, padx=10, pady=(10, 5))
 
-    nombre = ctk.CTkLabel(tarjeta, text=producto["nombre_producto"], font=("Arial", 13, "bold"))
+    nombre = ctk.CTkLabel(tarjeta, text=producto["nombre_producto"], font=("Arial", 13, "bold"), cursor="hand2")
     nombre.grid(row=1, column=0, padx=10, pady=(5, 2))
 
-    marca = ctk.CTkLabel(tarjeta, text=f"Marca: {producto['marca']}", font=("Arial", 12))
+    marca = ctk.CTkLabel(tarjeta, text=f"Marca: {producto['marca']}", font=("Arial", 12), cursor="hand2")
     marca.grid(row=2, column=0, padx=10, pady=2)
 
-    categoria = ctk.CTkLabel(tarjeta, text=f"Categoría: {producto.get('categoria', 'General')}", font=("Arial", 12))
+    categoria = ctk.CTkLabel(tarjeta, text=f"Categoría: {producto.get('categoria', 'General')}", font=("Arial", 12), cursor="hand2")
     categoria.grid(row=3, column=0, padx=10, pady=2)
 
-    precio = ctk.CTkLabel(tarjeta, text=f"${float(producto['precio']):,.2f}", font=("Arial", 13, "bold"))
+    precio = ctk.CTkLabel(tarjeta, text=f"${float(producto['precio']):,.2f}", font=("Arial", 13, "bold"), cursor="hand2")
     precio.grid(row=4, column=0, padx=10, pady=4)
 
     stock = producto.get("stock_total", 0)
     texto_disp = f"Disponible ({stock})" if stock > 0 else "Agotado"
     color_disp = "green" if stock > 0 else "red"
 
-    disponibilidad = ctk.CTkLabel(tarjeta, text=texto_disp, text_color=color_disp, font=("Arial", 12, "bold"))
+    disponibilidad = ctk.CTkLabel(tarjeta, text=texto_disp, text_color=color_disp, font=("Arial", 12, "bold"), cursor="hand2")
     disponibilidad.grid(row=5, column=0, padx=10, pady=5)
+
+    # Hacer clic en cualquier parte de la tarjeta abre la vista detallada del tenis
+    for widget in (tarjeta, imagen, nombre, marca, categoria, precio, disponibilidad):
+        widget.bind("<Button-1>", lambda event, p=producto: abrir_detalle_producto(p))
 
     # Mostrar botón de lápiz en la esquina superior derecha SOLO si es Administrador
     if sesion_actual["rol"] == "Administrador":
@@ -154,7 +213,7 @@ def mostrar_productos(lista_productos):
     ctk.CTkLabel(banner, text="Y encuentra tu par (te hacemos descuento)", text_color="white").grid(row=2, column=0, padx=30, pady=(5, 15), sticky="w")
 
     # TÍTULO CATÁLOGO
-    ctk.CTkLabel(catalogo, text="Nuestros productos", font=("Arial", 24, "bold")).grid(row=1, column=0, columnspan=4, sticky="w", padx=20, pady=(5, 10))
+    ctk.CTkLabel(catalogo, text="Nuestros productos (haz clic en un par para ver tallas)", font=("Arial", 22, "bold")).grid(row=1, column=0, columnspan=4, sticky="w", padx=20, pady=(5, 10))
 
     if len(lista_productos) == 0:
         ctk.CTkLabel(catalogo, text="No encontramos tenis :(", font=("Arial", 18, "bold")).grid(row=2, column=0, columnspan=4, pady=30)
@@ -184,6 +243,7 @@ def buscar_productos():
         p for p in productos
         if texto in p["nombre_producto"].lower() or texto in p["marca"].lower()
     ]
+    cambiar_pantalla(pantalla_tienda)
     mostrar_productos(resultados)
 
 
@@ -195,11 +255,7 @@ app.grid_columnconfigure(0, weight=1)
 # ENCABEZADO
 encabezado = ctk.CTkFrame(app, height=60, corner_radius=0, fg_color=BLOQUES_CLAROS)
 encabezado.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
-encabezado.grid_columnconfigure(0, weight=0)
-encabezado.grid_columnconfigure(1, weight=0)
 encabezado.grid_columnconfigure(2, weight=1)
-encabezado.grid_columnconfigure(3, weight=0)
-encabezado.grid_columnconfigure(4, weight=0)
 
 btn_menu = ctk.CTkButton(encabezado, text="Menu", width=45, command=menu)
 btn_menu.grid(row=0, column=0, padx=10, pady=10)
@@ -211,22 +267,38 @@ buscar = ctk.CTkEntry(cuadro_busqueda, placeholder_text="Buscale :p", height=35)
 buscar.grid(row=0, column=0, padx=10, pady=10)
 buscar.bind("<Return>", lambda event: buscar_productos())
 
-titulo = ctk.CTkLabel(encabezado, text="DeluSneakers", font=("Arial", 24, "bold"))
+titulo = ctk.CTkLabel(encabezado, text="DeluSneakers", font=("Arial", 24, "bold"), cursor="hand2")
 titulo.grid(row=0, column=2, padx=10, pady=10)
+titulo.bind("<Button-1>", lambda event: cambiar_pantalla(pantalla_tienda))
 
 # Botón exclusivo de Admin (oculto hasta que inicie sesión un Administrador)
 btn_admin = ctk.CTkButton(
-    encabezado, text="Panel Admin", width=90,
+    encabezado, text="Panel Admin", width=95,
     fg_color=AZUL, hover_color=PRINCIPAL, text_color="white",
     command=lambda: cambiar_pantalla(pantalla_admin)
 )
 
 btn_login = ctk.CTkButton(
-    encabezado, text="Iniciar sesion", width=90,
+    encabezado, text="Iniciar sesion", width=105,
     fg_color=PRINCIPAL, hover_color=AZUL, text_color="white",
     command=lambda: cambiar_pantalla(pantalla_login)
 )
-btn_login.grid(row=0, column=4, padx=10, pady=10)
+btn_login.grid(row=0, column=4, padx=5, pady=10)
+
+# Botón Cerrar Sesión (oculto hasta iniciar sesión)
+btn_cerrar_sesion = ctk.CTkButton(
+    encabezado, text="Cerrar sesión", width=100,
+    fg_color="#D9534F", hover_color="#C9302C", text_color="white",
+    command=cerrar_sesion
+)
+
+# Botón Carrito
+btn_carrito = ctk.CTkButton(
+    encabezado, text="🛒 (0)", width=75,
+    fg_color=ACENTO, hover_color=AZUL, text_color=PRINCIPAL,
+    font=("Arial", 13, "bold"), command=abrir_carrito
+)
+btn_carrito.grid(row=0, column=6, padx=(5, 10), pady=10)
 
 # CUERPO
 cuerpo = ctk.CTkFrame(app, corner_radius=0, fg_color="transparent")
@@ -247,6 +319,20 @@ pantalla_tienda.grid_rowconfigure(0, weight=1)
 
 catalogo = ctk.CTkScrollableFrame(pantalla_tienda)
 catalogo.grid(row=0, column=0, sticky="nsew")
+
+########### PANTALLAS DETALLE Y CARRITO (desde vista_producto.py) ###########
+pantalla_detalle = VistaDetalleProducto(
+    contenido,
+    volver_callback=lambda: cambiar_pantalla(pantalla_tienda),
+    agregar_carrito_callback=agregar_al_carrito
+)
+
+pantalla_carrito = VistaCarrito(
+    contenido,
+    carrito=carrito_compras,
+    volver_callback=lambda: cambiar_pantalla(pantalla_tienda),
+    al_finalizar_compra_callback=al_actualizar_carrito
+)
 
 ########### PANTALLA LOGIN ################
 pantalla_login = ctk.CTkFrame(contenido, fg_color="transparent")
