@@ -1,0 +1,15 @@
+{
+    "admin": {
+        "password": "27f33078e6d5150bfc84645304e0ae17ecd6060edafe8ad6cced5a36c5c9adf6",
+        "rol": "Administrador"
+    },
+    "usuario": {
+        "password": "edf9cf90718610ee7de53c0dcc250739239044de9ba115bb0ca6026c3e4958a5",
+        "rol": "Cliente"
+    },
+    "Ardiela Iztel Balleza Munguía": {
+        "email": "correo@gmail.com",
+        "password": "040fe6226e7e7ba5da0a493b028f8ba8bd8c99afebbe0dca110d5dab5baee95a",
+        "rol": "Cliente"
+    }
+}
