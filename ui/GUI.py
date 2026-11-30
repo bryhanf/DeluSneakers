@@ -390,44 +390,59 @@ def iniciar_app():
         es_admin = estado["sesion"] and estado["sesion"]["rol"] == "Administrador"
         alto_tarjeta = 350 if es_admin else 310
 
+        abrir_detalle = lambda e, p=producto: mostrar_vista("detalle", p)
+
         tarjeta = ctk.CTkFrame(
             parent, corner_radius=10, height=alto_tarjeta,
-            fg_color="white", border_width=1, border_color=BORDES
+            fg_color="white", border_width=1, border_color=BORDES,
+            cursor="hand2"
         )
         tarjeta.grid(row=fila, column=columna, padx=10, pady=10, sticky="nsew")
         tarjeta.grid_propagate(False)
         tarjeta.grid_columnconfigure(0, weight=1)
+        tarjeta.bind("<Button-1>", abrir_detalle)
 
         img_ctk = cargar_ctk_imagen(producto, tamano=(110, 110))
         if img_ctk:
-            lbl_img = ctk.CTkLabel(tarjeta, image=img_ctk, text="")
+            lbl_img = ctk.CTkLabel(tarjeta, image=img_ctk, text="", cursor="hand2")
         else:
             lbl_img = ctk.CTkLabel(
-                tarjeta, text="[Sin imagen]", font=("Arial", 13, "bold"), text_color=TEXTO_SECUNDARIO
+                tarjeta, text="[Sin imagen]", font=("Arial", 13, "bold"),
+                text_color=TEXTO_SECUNDARIO, cursor="hand2"
             )
         lbl_img.grid(row=0, column=0, padx=10, pady=(12, 4))
+        lbl_img.bind("<Button-1>", abrir_detalle)
 
-        ctk.CTkLabel(
+        lbl_nombre = ctk.CTkLabel(
             tarjeta, text=producto["nombre_producto"], font=("Arial", 13, "bold"),
-            text_color=PRINCIPAL, wraplength=210
-        ).grid(row=1, column=0, padx=10, pady=(4, 2))
+            text_color=PRINCIPAL, wraplength=210, cursor="hand2"
+        )
+        lbl_nombre.grid(row=1, column=0, padx=10, pady=(4, 2))
+        lbl_nombre.bind("<Button-1>", abrir_detalle)
 
-        ctk.CTkLabel(
+        lbl_sub = ctk.CTkLabel(
             tarjeta, text=f"{producto['marca']} • {producto.get('categoria', '')}",
-            font=("Arial", 11), text_color=TEXTO_SECUNDARIO
-        ).grid(row=2, column=0, padx=10, pady=2)
+            font=("Arial", 11), text_color=TEXTO_SECUNDARIO, cursor="hand2"
+        )
+        lbl_sub.grid(row=2, column=0, padx=10, pady=2)
+        lbl_sub.bind("<Button-1>", abrir_detalle)
 
-        ctk.CTkLabel(
+        lbl_precio = ctk.CTkLabel(
             tarjeta, text=f"${float(producto['precio']):,.2f}",
-            font=("Arial", 14, "bold"), text_color=PRINCIPAL
-        ).grid(row=3, column=0, padx=10, pady=4)
+            font=("Arial", 14, "bold"), text_color=PRINCIPAL, cursor="hand2"
+        )
+        lbl_precio.grid(row=3, column=0, padx=10, pady=4)
+        lbl_precio.bind("<Button-1>", abrir_detalle)
 
         stock = producto.get("stock_total", 0)
         txt_stock = f"Disponible ({stock})" if stock > 0 else "Agotado"
         color_stock = "green" if stock > 0 else "red"
-        ctk.CTkLabel(
-            tarjeta, text=txt_stock, text_color=color_stock, font=("Arial", 12, "bold")
-        ).grid(row=4, column=0, padx=10, pady=2)
+        lbl_stock = ctk.CTkLabel(
+            tarjeta, text=txt_stock, text_color=color_stock,
+            font=("Arial", 12, "bold"), cursor="hand2"
+        )
+        lbl_stock.grid(row=4, column=0, padx=10, pady=2)
+        lbl_stock.bind("<Button-1>", abrir_detalle)
 
         ctk.CTkButton(
             tarjeta, text="Ver tallas", height=28, fg_color=PRINCIPAL, hover_color=AZUL,
